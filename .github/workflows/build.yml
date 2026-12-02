@@ -27,12 +27,29 @@ jobs:
           gradle-version: '9.8.2'
 
       - name: Build with Gradle
-        run: gradle build
+        run: |
+          if [ ! -f build.gradle ] && [ ! -f build.gradle.kts ]; then
+            ZIP_FILE=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
+            if [ -n "$ZIP_FILE" ]; then
+              echo "Extracting $ZIP_FILE..."
+              unzip -o "$ZIP_FILE" -d .
+            fi
+          fi
+          BUILD_FILE=$(find . -maxdepth 3 \( -name "build.gradle" -o -name "build.gradle.kts" \) | head -n 1)
+          if [ -z "$BUILD_FILE" ]; then
+            echo "ERROR: build.gradle tidak ditemukan di repositori!"
+            ls -la
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$BUILD_FILE")
+          echo "Building project in $PROJECT_DIR"
+          cd "$PROJECT_DIR"
+          gradle build
 
       - name: Upload Build Artifact
         uses: actions/upload-artifact@v4
         with:
           name: vortex-fabric-26.3-${{ github.run_number }}
           path: |
-            build/libs/*.jar
-            !build/libs/*-sources.jar
+            **/build/libs/*.jar
+            !**/build/libs/*-sources.jar
